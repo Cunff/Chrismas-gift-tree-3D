@@ -1,3 +1,4 @@
+import { publish, receive } from './share-v4.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -25,7 +26,8 @@ const VER_INFO = {
 const SINGLE = !!globalThis.__GT_ASSETS__;
 const PAGE_SRC = SINGLE ? '<!DOCTYPE html>\n' + document.documentElement.outerHTML : null;
 const PRESET = globalThis.__GT_PRESET__ || null;
-const STORE_KEY = PRESET ? 'giftTree.vi3.' + PRESET.id : 'giftTree.vi3';
+const SHARE_ID = new URLSearchParams(location.search).get('gift');
+const STORE_KEY = SHARE_ID ? 'giftTree.vi4.' + SHARE_ID : PRESET ? 'giftTree.vi3.' + PRESET.id : 'giftTree.vi3';
 
 // Ghi chú kỹ thuật
 const GIFT_MSG = 'Một năm qua bạn đã cố gắng nhiều rồi. Những món quà trên cây đều dành cho bạn.';
@@ -60,7 +62,7 @@ function loadState() {
     if (ids.length) state.gifts[state.v] = ids;
   }
   if (q.get('m') === 'blind') state.blind = true;
-  if (q.toString()) state.custom = [];
+  if (['to','msg','from','v','s','g','m'].some(k => q.has(k))) state.custom = [];
   if (!VERSIONS.includes(state.v)) state.v = 'girl';
   if (!SCENES.some((s) => s.id === state.s)) state.s = 'snowfield';   // Ghi chú kỹ thuật
   if (!state.counts || typeof state.counts !== 'object') state.counts = {};
@@ -68,6 +70,19 @@ function loadState() {
 }
 function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} }
 loadState();
+if (SHARE_ID) {
+  try {
+    const shared = await receive();
+    for (const k of ['to','msg','from']) if(typeof shared[k]==='string') state[k]=shared[k].slice(0, k==='msg'?60:12);
+    if(VERSIONS.includes(shared.v)) state.v=shared.v;
+    if(SCENES.some(s=>s.id===shared.s)) state.s=shared.s;
+    for(const k of ['music','blind','deplete']) if(typeof shared[k]==='boolean') state[k]=shared[k];
+    for(const v of VERSIONS) if(Array.isArray(shared.gifts?.[v])) state.gifts[v]=shared.gifts[v].filter(id=>PRESETS[v].some(g=>g.id===id)).slice(0,12);
+    state.custom=Array.isArray(shared.custom)?shared.custom.slice(0,12).filter(g=>g && typeof g.id==='string' && /^[a-zA-Z0-9_-]+$/.test(g.id)).map(g=>({id:g.id,name:String(g.name||'Quà').slice(0,14),line:String(g.line||'').slice(0,24),icon:g.icon==='thanks'?'thanks':'giftbox',photo:typeof g.photo==='string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(g.photo)?g.photo:null})):[];
+    state.counts=Object.fromEntries([...Object.values(state.gifts).flat(),...state.custom.map(g=>g.id)].map(id=>[id,Math.max(0,Math.min(999,Number(shared.counts?.[id]??1)||0))]));
+    state.history=[];
+  } catch(e) { alert('Không thể mở quà: '+e.message); location.replace(location.pathname); throw e; }
+}
 
 // Ghi chú kỹ thuật
 const canvas = $('scene');
@@ -779,15 +794,21 @@ function bindUI() {
   }
   $('shareBtn').onclick = async () => {
     if (SINGLE) return exportPersonal();
-    const q = new URLSearchParams({ to: state.to, msg: state.msg, v: state.v, s: state.s, g: state.gifts[state.v].join(',') });
-    if (state.from) q.set('from', state.from);
-    if (state.blind) q.set('m', 'blind');
-    const url = location.href.split(/[?#]/)[0] + '?' + q.toString();
-    const out = $('shareOut'); out.value = url; out.hidden = false;
-    try { await navigator.clipboard.writeText(url); toast('Đã sao chép liên kết'); }
-    catch (_) { out.select(); toast('Không thể tự sao chép, hãy sao chép liên kết bên dưới'); }
+    if (!confirm('Lưu ảnh và lời chúc trực tuyến? Bất kỳ ai có đầy đủ liên kết đều có thể xem. Chỉ chia sẻ ảnh bạn có quyền gửi.')) return;
+    const btn=$('shareBtn'); btn.disabled=true; btn.textContent='Đang lưu…';
+    try {
+      const {to,msg,from,v,s,music,gifts,custom,blind,deplete,counts}=state;
+      const url=await publish({to,msg,from,v,s,music,gifts,custom,blind,deplete,counts});
+      const out=$('shareOut'); out.value=url; out.hidden=false;
+      $('sendShare').hidden=false; $('copyShare').hidden=false;
+      toast('Đã lưu. Hãy sao chép hoặc chia sẻ liên kết.');
+    } catch(e) { toast('Không thể lưu: '+e.message,6000); }
+    finally { btn.disabled=false; btn.textContent='Lưu và tạo liên kết'; }
+
   };
 
+  $('copyShare').onclick=async()=>{try{await navigator.clipboard.writeText($('shareOut').value);toast('Đã sao chép');}catch{ $('shareOut').select();toast('Hãy sao chép liên kết thủ công'); }};
+  $('sendShare').onclick=async()=>{try{if(navigator.share) await navigator.share({title:'Quà Giáng sinh',url:$('shareOut').value});else $('copyShare').click();}catch(e){if(e.name!=='AbortError') toast('Hãy sao chép liên kết để gửi');}};
   const start = (withHand) => {
     introOpen = false;
     $('intro').classList.add('gone');
