@@ -1,4 +1,4 @@
-import { publish, receive } from './share-v4.js';
+import { publish, receive } from './share-v4.js?v=4.2';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
