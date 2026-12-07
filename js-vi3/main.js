@@ -876,7 +876,11 @@ bindUI();
 rebuildCards();
 requestAnimationFrame(frame);
 window.__GT_READY__ = true;
-window.__app = {
+window.__app = { 
+  capture: () => {
+    composer.render();
+    return renderer.domElement.toDataURL('image/png');
+},
   setMix, openCard: (i) => openCard(cards[i]), closeCard: () => closeCard(true), switchScene, setVersion, setQuality, toggleDrawer, togglePop, setBlind, setCamView,
   draw: () => drawNext(), get cards() { return cards; }, get phase() { return draw && draw.phase; }, get state() { return state; },
 };
