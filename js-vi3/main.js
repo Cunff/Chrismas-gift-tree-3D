@@ -10,7 +10,7 @@ import { SCENES, buildScene } from './scenes.js?v=6.3';
 import { makeSnow } from './fx.js';
 import { PRESETS, presetById, makeCardTexture, makeMysteryTexture, iconDataUri, THEMES } from './gifts.js';
 import { GestureController } from './gesture.js';
-import { Sound } from './audio.js';
+import { Sound } from './audio.js?v=6.3.9.2';
 import { clamp, lerp, approach, easeInOut, glowSprite, glowTexture, disposeTree, escapeHTML } from './util.js';
 
 const $ = (id) => document.getElementById(id);
