@@ -8,8 +8,29 @@ const MELODY = [
 ];
 const BASS = ['C4', 'C4', 'C4', 'C4', 'F4', 'C4', 'G4', 'G4', 'C4', 'C4', 'C4', 'C4', 'F4', 'C4', 'G4', 'C4', null];
 
+// Traditional public-domain melodies; synthesized locally.
+const tunes = [
+ {name:'Jingle Bells', bpm:128, notes:MELODY},
+ {name:'Silent Night', bpm:90, notes:[['G5',1.5],['A5',.5],['G5',1],['E5',3],['G5',1.5],['A5',.5],['G5',1],['E5',3],['D5',2],['D5',1],['B4',3],['C5',2],['C5',1],['G4',3],['A4',2],['A4',1],['C5',1.5],['B4',.5],['A4',1],['G4',1.5],['A4',.5],['G4',1],['E4',3],[null,2]]},
+ {name:'Deck the Halls', bpm:120, notes:[['G5',1.5],['F5',.5],['E5',1],['D5',1],['C5',1],['D5',1],['E5',1],['C5',1],['D5',.5],['E5',.5],['F5',.5],['D5',.5],['E5',1.5],['D5',.5],['C5',1],['B4',1],['C5',2],[null,2]]},
+ {name:'We Wish You a Merry Christmas', bpm:125, notes:[['G4',1],['C5',1],['C5',.5],['D5',.5],['C5',.5],['B4',.5],['A4',1],['A4',1],['A4',1],['D5',1],['D5',.5],['E5',.5],['D5',.5],['C5',.5],['B4',1],['G4',1],['G4',1],['E5',1],['E5',.5],['F5',.5],['E5',.5],['D5',.5],['C5',1],['A4',1],['G4',.5],['G4',.5],['A4',1],['D5',1],['B4',1],['C5',3],[null,2]]}
+];
 export class Sound {
-  constructor() { this.ctx = null; this.musicOn = false; this.timer = null; }
+  constructor() {
+    this.ctx = null; this.musicOn = false; this.timer = null;
+    this.tracks = tunes.map(t => ({...t})); this.index = 0; this.volume = .65; this.loop = true; this.offset = 0;
+    try { const p = JSON.parse(localStorage.getItem('gt-music-639') || '{}'); if(Number.isInteger(p.index) && p.index >= 0 && p.index < tunes.length) this.index=p.index; if(Number.isFinite(p.volume)) this.volume=Math.max(0,Math.min(1,p.volume)); if(typeof p.loop==='boolean') this.loop=p.loop; } catch (_) {}
+    this.player = new Audio(); this.player.preload='metadata'; this.player.volume=this.volume; this.player.loop=this.loop;
+    this.player.addEventListener('ended',()=>{ if(this.musicOn) this.finish(); });
+    this.player.addEventListener('error',()=>{ if(this.musicOn && this.tracks[this.index].url) { this.setMusic(false); this.onEnded?.(); this.onError?.('Không đọc được tệp nhạc.'); } });
+  }
+  persist() { try { localStorage.setItem('gt-music-639',JSON.stringify({index:this.index<tunes.length?this.index:0,volume:this.volume,loop:this.loop})); } catch (_) {} }
+  setVolume(v) { this.volume=Math.max(0,Math.min(1,v)); this.player.volume=this.volume; if(this.musicBus) this.musicBus.gain.value=this.volume*.5; this.persist(); }
+  setLoop(v) { this.loop=!!v; this.player.loop=this.loop; this.persist(); }
+  select(i) { if(!this.tracks[i]) return; const was=this.musicOn; this.setMusic(false); this.index=i; this.offset=0; this.player.removeAttribute('src'); this.player.load(); this.persist(); if(was) this.setMusic(true); }
+  addFile(file) { if(!file || !(/\.mp3$/i.test(file.name)||file.type==='audio/mpeg')) throw Error('Vui lòng chọn tệp MP3.'); if(file.size>50*1024*1024) throw Error('Tệp tối đa 50 MB.'); if(this.tracks.length>=24) throw Error('Tối đa 20 tệp nhạc cá nhân.'); this.tracks.push({name:file.name,url:URL.createObjectURL(file)}); this.select(this.tracks.length-1); }
+  finish() { this.setMusic(false); this.offset=0; this.onEnded?.(); }
+
   ensure() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -18,9 +39,9 @@ export class Sound {
       this.master = this.ctx.createGain(); this.master.gain.value = 0.55;
       const comp = this.ctx.createDynamicsCompressor();
       this.master.connect(comp).connect(this.ctx.destination);
-      this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = 0.5; this.musicBus.connect(this.master);
+      this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.volume * 0.5; this.musicBus.connect(this.master);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
     return true;
   }
   bell(freq, t, dur = 1.8, vol = 0.18, bus) {
@@ -67,26 +88,25 @@ export class Sound {
     ['C5', 'E5', 'G5'].forEach((n) => this.bell(N[n], t + 0.5, 2.4, 0.08));
   }
   setMusic(on) {
-    this.musicOn = on;
-    if (on) { if (!this.ensure()) return; this.startLoop(); }
-    else if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    this.musicOn=!!on;
+    if(!on) { if(this.timer) clearInterval(this.timer); this.timer=null; this.player.pause(); if(this.musicBus) { this.musicBus.disconnect(); this.musicBus=this.ctx.createGain(); this.musicBus.gain.value=this.volume*.5; this.musicBus.connect(this.master); } return; }
+    const track=this.tracks[this.index];
+    if(track.url) { if(this.player.getAttribute('src')!==track.url) this.player.src=track.url; this.player.play().catch(()=>{ if(this.musicOn && this.tracks[this.index]===track) {this.setMusic(false); this.onEnded?.(); this.onError?.('Không phát được MP3. Hãy thử lại.');} }); return; }
+    if(!this.ensure()) { this.musicOn=false; this.onEnded?.(); return; } this.startLoop();
   }
   startLoop() {
-    if (this.timer) return;
-    const beat = 60 / 128;
-    let idx = 0, nextT = this.ctx.currentTime + 0.15, bar = 0, beatInBar = 0;
-    const schedule = () => {
-      while (nextT < this.ctx.currentTime + 0.35) {
-        const [n, len] = MELODY[idx];
-        if (n) this.bell(N[n], nextT, 1.6, 0.13, this.musicBus);
-        if (beatInBar === 0 && BASS[bar % BASS.length]) this.bell(N[BASS[bar % BASS.length]] / 2, nextT, 2.4, 0.07, this.musicBus);
-        nextT += len * beat; beatInBar += len;
-        while (beatInBar >= 4) { beatInBar -= 4; bar++; }
-        idx = (idx + 1) % MELODY.length;
-        if (idx === 0) { bar = 0; beatInBar = 0; }
+    if(this.timer) return;
+    const track=this.tracks[this.index], notes=track.notes, beat=60/track.bpm;
+    let nextT=this.ctx.currentTime+.08;
+    const schedule=()=>{
+      if(nextT<this.ctx.currentTime-.5) nextT=this.ctx.currentTime+.08;
+      while(nextT<this.ctx.currentTime+.25) {
+        if(this.offset>=notes.length) { if(!this.loop) { if(nextT>this.ctx.currentTime) return; this.finish(); return; } this.offset=0; }
+        const [n,len]=notes[this.offset++];
+        if(n) this.bell(N[n],nextT,Math.min(1.6,len*beat+.25),.13,this.musicBus);
+        nextT+=len*beat;
       }
     };
-    schedule();
-    this.timer = setInterval(schedule, 90);
+    this.timer=setInterval(schedule,80); schedule();
   }
 }
