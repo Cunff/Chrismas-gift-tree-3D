@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DecoratedTree, TREE, treeRadius } from './tree.js';
-import { SCENES, buildScene } from './scenes.js?v=6.2.3';
+import { SCENES, buildScene } from './scenes.js?v=6.3';
 import { makeSnow } from './fx.js';
 import { PRESETS, presetById, makeCardTexture, makeMysteryTexture, iconDataUri, THEMES } from './gifts.js';
 import { GestureController } from './gesture.js';
