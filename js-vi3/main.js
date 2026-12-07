@@ -497,7 +497,7 @@ addEventListener('keydown', (e) => {
   if (state.blind && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); drawNext(); }
   else if (e.code === 'Space') { e.preventDefault(); closeCard(); setMix(mixTarget ? 0 : 1); }
   else if (e.key === 'Escape') { closePops(); if ($('drawer').classList.contains('open')) toggleDrawer(false); else closeCard(); }
-  else if (/^[1-9]$/.test(e.key) && SCENES[+e.key - 1]) switchScene(SCENES[+e.key - 1].id);
+  else if (/^[1-4]$/.test(e.key) && SCENES[+e.key - 1]) switchScene(SCENES[+e.key - 1].id);
   else if (e.key === 'h' || e.key === 'H') toggleGesture();
   else if (e.key === 'm' || e.key === 'M') toggleMusic();
 });
@@ -672,7 +672,7 @@ function toggleMusic(force) {
 function closePops() { document.querySelectorAll('.pop.open').forEach((p) => p.classList.remove('open')); }
 function togglePop(id) { const p = $(id), open = !p.classList.contains('open'); closePops(); if (open) p.classList.add('open'); }
 function renderLists() {
-  $('sceneList').innerHTML = SCENES.map((s, i) => `<button class="opt ${s.id === state.s ? 'on' : ''}" data-s="${s.id}"><i style="background:linear-gradient(135deg,${s.swatch[0]} 40%,${s.swatch[1]})"></i>${s.name}<span class="k">${i + 1}</span></button>`).join('');
+  $('sceneList').innerHTML = SCENES.filter(s => ['snowfield', 'cabin', 'town', 'fireplace'].includes(s.id)).map((s, i) => `<button class="opt ${s.id === state.s ? 'on' : ''}" data-s="${s.id}"><i style="background:linear-gradient(135deg,${s.swatch[0]} 40%,${s.swatch[1]})"></i>${s.name}<span class="k">${i + 1}</span></button>`).join('');
   $('verList').innerHTML = VERSIONS.map((v) => `<button class="opt ${v === state.v ? 'on' : ''}" data-v="${v}"><i style="background:linear-gradient(135deg,${VER_INFO[v].sw[0]} 40%,${VER_INFO[v].sw[1]})"></i><span>${VER_INFO[v].name}<small>${VER_INFO[v].desc}</small></span></button>`).join('');
   $('verLabel').textContent = VER_INFO[state.v].name;
   document.querySelectorAll('#fVer button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.v));
