@@ -9,7 +9,7 @@ dialog.addEventListener('close',()=>clearInterval(slideshow));
 function text(parent,value){const p=document.createElement('p');p.textContent=value;parent.append(p);}
 function save(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click();}
 function app(){if(!window.__app)throw Error('Cây thông chưa tải xong');return window.__app;}
-function menu(){const p=show('✨ Giáng sinh V6.3.7');const m=document.createElement('menu');p.append(m);
+function menu(){const p=show('✨ Giáng sinh V6.3.9');const m=document.createElement('menu');p.append(m);
 button(m,'💌 Đọc thư',()=>{const c=show('Phong thư Giáng sinh');const seal=button(c,'💌 Mở dấu niêm phong',()=>{seal.classList.add('opened');seal.disabled=true;const s=app().state;const letter=document.createElement('article');letter.className='v62paper';c.append(letter);text(letter,`Gửi ${s.to}\n\n${s.msg}\n\n${s.from||''}`);});seal.className='v6letter';});
 button(m,'🖼 Album',()=>{const c=show('Album kỷ niệm');const photos=app().state.custom.filter(g=>g.photo);if(!photos.length)return text(c,'Hãy thêm ảnh trong mục Tùy chỉnh.');let i=0;const img=document.createElement('img');img.className='v62photo';const label=document.createElement('p');c.append(img,label);function update(){img.src=photos[i].photo;img.alt=photos[i].name;label.textContent=`${i+1}/${photos.length} · ${photos[i].name}`;}function next(n){i=(i+n+photos.length)%photos.length;update();}button(c,'Ảnh trước',()=>next(-1));button(c,'Ảnh tiếp',()=>next(1));button(c,'Tự trình chiếu',()=>{clearInterval(slideshow);slideshow=setInterval(()=>next(1),3500);});button(c,'Dừng',()=>clearInterval(slideshow));update();});
 button(m,'🎁 Hộp quà',()=>{const c=show('Hộp quà bất ngờ');const gift=button(c,'🎁 Mở hộp quà',()=>{gift.disabled=true;gift.classList.add('opened');setTimeout(()=>{if(!gift.isConnected||!dialog.open)return;dialog.close();app().draw();},650);});gift.className='v6letter';});
@@ -45,3 +45,27 @@ function openSpecialEffects() {
     } catch (e) { show('Thông báo').textContent = e.message; }
 }
 $('btnSpecialEffects').onclick = openSpecialEffects;
+
+// V6.3.9 music panel
+function openMusicPlayer() {
+  try {
+    const a=app(), sound=a.musicPlayer, c=show('🎵 Âm nhạc Giáng sinh');
+    const title=document.createElement('p'), status=document.createElement('p');
+    const controls=document.createElement('menu'), list=document.createElement('menu');
+    c.append(title,status,controls);
+    const refresh=()=>{ if(!title.isConnected) return; title.textContent=sound.tracks[sound.index].name; status.textContent=sound.musicOn?'Đang phát':'Đã tạm dừng'; play.textContent=sound.musicOn?'⏸ Tạm dừng':'▶ Phát nhạc'; list.replaceChildren(); sound.tracks.forEach((t,i)=>{ const b=button(list,(i===sound.index?'✓ ':'')+t.name,()=>choose(i)); b.setAttribute('aria-pressed',String(i===sound.index)); }); };
+    const choose=i=>{a.toggleMusic(false); sound.select(i); a.toggleMusic(true); refresh();};
+    button(controls,'⏮ Bài trước',()=>choose((sound.index+sound.tracks.length-1)%sound.tracks.length));
+    const play=button(controls,'Phát nhạc',()=>{a.toggleMusic(!sound.musicOn);refresh();});
+    button(controls,'⏭ Bài tiếp',()=>choose((sound.index+1)%sound.tracks.length));
+    const vol=document.createElement('label'), range=document.createElement('input'); range.type='range';range.min=0;range.max=100;range.value=Math.round(sound.volume*100);vol.textContent='Âm lượng: '+range.value+'% ';vol.append(range);range.oninput=()=>{sound.setVolume(Number(range.value)/100);vol.firstChild.textContent='Âm lượng: '+range.value+'% ';};c.append(vol);
+    const repeat=document.createElement('label'), check=document.createElement('input');check.type='checkbox';check.checked=sound.loop;check.onchange=()=>sound.setLoop(check.checked);repeat.append(check,' Lặp lại bài hát');c.append(document.createElement('br'),repeat);
+    text(c,'Danh sách bài hát');c.append(list);
+    const file=document.createElement('input');file.type='file';file.accept='.mp3,audio/mpeg';file.hidden=true;c.append(file);
+    button(c,'＋ Thêm MP3 từ thiết bị',()=>file.click());
+    file.onchange=()=>{try{if(file.files[0]){a.toggleMusic(false);sound.addFile(file.files[0]);a.toggleMusic(true);refresh();}}catch(e){status.textContent=e.message;}finally{file.value='';}};
+    text(c,'MP3 chỉ phát trên thiết bị này, không tải lên máy chủ. Bài có sẵn là nhạc chuông tổng hợp.');
+    const update=()=>{if(title.isConnected)refresh();else document.removeEventListener('gt-music-change',update);};document.addEventListener('gt-music-change',update);dialog.addEventListener('close',()=>document.removeEventListener('gt-music-change',update),{once:true});refresh();
+  } catch(e){show('Thông báo').textContent=e.message;}
+}
+document.addEventListener('gt-music-open',openMusicPlayer);
