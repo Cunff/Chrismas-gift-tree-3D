@@ -879,6 +879,8 @@ rebuildCards();
 requestAnimationFrame(frame);
 window.__GT_READY__ = true;
 window.__app = { 
+  musicPlayer: audio,
+    toggleMusic,
   capture: () => {
     composer.render();
     return renderer.domElement.toDataURL('image/png');
