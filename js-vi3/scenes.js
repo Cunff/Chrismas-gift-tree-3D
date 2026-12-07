@@ -4,6 +4,7 @@ import { rng, canvasTex, glowSprite, mergeColored } from './util.js';
 import { makeSky, makeStars, makeMoon, makeSnow, makeGlints, makeFire, makeSmoke, makeShootingStar, makeSnowGlow } from './fx.js';
 
 export const SCENES = [
+  { id: 'aurora', name: 'Bắc cực quang', swatch: ['#071630', '#53f5bc'] },
   { id: 'snowfield', name: 'Đồng tuyết', swatch: ['#071630', '#7cf5dc'] },
   { id: 'cabin', name: 'Nhà gỗ trong rừng', swatch: ['#0b1d33', '#ffb35c'] },
   { id: 'town', name: 'Thị trấn đêm tuyết', swatch: ['#13244a', '#ff9a52'] },
@@ -243,6 +244,13 @@ function outdoorBase(ctx, cfg) {
 
 // Ghi chú kỹ thuật
 const builders = {
+  aurora(ctx) {
+    const env = builders.snowfield(ctx);
+    const geometry = new THREE.PlaneGeometry(170, 25, 80, 12);
+    const material = new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, uniforms:{uTime:{value:0}}, vertexShader:`varying vec2 vUv; uniform float uTime; void main(){vUv=uv; vec3 p=position; p.z+=8.0*sin(p.x*.065+uTime*.25); p.y+=5.0*sin(p.x*.08+uTime*.3); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`, fragmentShader:`varying vec2 vUv; uniform float uTime; void main(){float a=sin(vUv.x*3.14159)*sin(vUv.y*3.14159); float wave=.55+.45*sin(vUv.x*35.0+uTime*.5); gl_FragColor=vec4(mix(vec3(.15,.9,.55),vec3(.45,.35,.95),vUv.y),a*wave*.48);}`});
+    const ribbon = new THREE.Mesh(geometry,material); ribbon.position.set(0,65,-105); env.group.add(ribbon);
+    const update=env.update; env.update=t=>{update(t);material.uniforms.uTime.value=t;}; return env;
+  },
   snowfield(ctx) {
     const { group, updaters } = outdoorBase(ctx, {
       sky: { top: '#01030a', mid: '#07163a', horizon: '#1d3862', glow: '#6f9cd8', glowStrength: 0.28, band: '#7096d8', bandStrength: 0.65 },
