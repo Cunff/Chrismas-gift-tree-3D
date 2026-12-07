@@ -280,6 +280,35 @@ body.blind .blindsec{display:block}
     color: #f2cf72;
 }
 </style>
+  <style>
+/* V6.3.4 - Tối ưu thanh công cụ */
+#btnEdit,
+#btnVer,
+#btnBlind {
+    display: none !important;
+}
+
+#btnSpecialEffects {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    visibility: visible !important;
+    opacity: 1 !important;
+    text-align: center;
+    white-space: normal;
+}
+
+#btnSpecialEffects .ic {
+    color: #f2cf72;
+    border-color: rgba(242, 207, 114, 0.5);
+}
+
+#btnSpecialEffects:hover .ic {
+    background: rgba(242, 207, 114, 0.15);
+    box-shadow: 0 0 15px rgba(242, 207, 114, 0.4);
+}
+</style>
 </head>
 <body data-v="girl">
 <div class="dragbar"></div>
