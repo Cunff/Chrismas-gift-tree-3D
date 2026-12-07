@@ -9,7 +9,7 @@ dialog.addEventListener('close',()=>clearInterval(slideshow));
 function text(parent,value){const p=document.createElement('p');p.textContent=value;parent.append(p);}
 function save(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click();}
 function app(){if(!window.__app)throw Error('Cây thông chưa tải xong');return window.__app;}
-function menu(){const p=show('✨ Giáng sinh V6.3.2');const m=document.createElement('menu');p.append(m);
+function menu(){const p=show('✨ Giáng sinh V6.3.4');const m=document.createElement('menu');p.append(m);
 button(m,'💌 Đọc thư',()=>{const c=show('Phong thư Giáng sinh');const seal=button(c,'💌 Mở dấu niêm phong',()=>{seal.classList.add('opened');seal.disabled=true;const s=app().state;const letter=document.createElement('article');letter.className='v62paper';c.append(letter);text(letter,`Gửi ${s.to}\n\n${s.msg}\n\n${s.from||''}`);});seal.className='v6letter';});
 button(m,'🖼 Album',()=>{const c=show('Album kỷ niệm');const photos=app().state.custom.filter(g=>g.photo);if(!photos.length)return text(c,'Hãy thêm ảnh trong mục Tùy chỉnh.');let i=0;const img=document.createElement('img');img.className='v62photo';const label=document.createElement('p');c.append(img,label);function update(){img.src=photos[i].photo;img.alt=photos[i].name;label.textContent=`${i+1}/${photos.length} · ${photos[i].name}`;}function next(n){i=(i+n+photos.length)%photos.length;update();}button(c,'Ảnh trước',()=>next(-1));button(c,'Ảnh tiếp',()=>next(1));button(c,'Tự trình chiếu',()=>{clearInterval(slideshow);slideshow=setInterval(()=>next(1),3500);});button(c,'Dừng',()=>clearInterval(slideshow));update();});
 button(m,'🎁 Hộp quà',()=>{const c=show('Hộp quà bất ngờ');const gift=button(c,'🎁 Mở hộp quà',()=>{gift.disabled=true;gift.classList.add('opened');setTimeout(()=>{if(!gift.isConnected||!dialog.open)return;dialog.close();app().draw();},650);});gift.className='v6letter';});
@@ -33,7 +33,7 @@ if (sceneButton) {
   const css = document.createElement('style');
   css.textContent = specialEffects.map(([id])=>`#sceneList [data-s="${id}"]`).join(',')+'{display:none!important}'+'.rail{max-height:calc(100dvh - 100px);overflow-y:auto;scrollbar-width:thin}';
   document.head.append(css);
-  const effectButton = document.createElement('button');
+  const effectButton = $('btnSpecialEffects') || document.createElement('button');
   effectButton.id = 'btnSpecialEffects'; effectButton.type = 'button'; effectButton.className = 'rb';
   effectButton.innerHTML = '<span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></span>Hiệu ứng đặc biệt';
   effectButton.setAttribute('aria-label','Hiệu ứng đặc biệt');
