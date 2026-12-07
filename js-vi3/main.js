@@ -728,7 +728,9 @@ function bindUI() {
   $('btnMix').onclick = () => { closeCard(); setMix(mixTarget ? 0 : 1); };
   $('btnHand').onclick = () => toggleGesture();
   $('gpill').onclick = () => toggleGesture();
-  $('btnMusic').onclick = () => toggleMusic();
+ $('btnMusic').onclick = () => {
+    document.dispatchEvent(new Event('gt-music-open'));
+};
   $('btnFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('Thiết bị không hỗ trợ toàn màn hình')); } catch (_) { toast('Thiết bị không hỗ trợ toàn màn hình'); } };
   $('btnSettings').onclick = () => toggleDrawer();
   $('btnEdit').onclick = () => toggleDrawer(true, true);
