@@ -4,11 +4,16 @@ import { rng, canvasTex, glowSprite, mergeColored } from './util.js';
 import { makeSky, makeStars, makeMoon, makeSnow, makeGlints, makeFire, makeSmoke, makeShootingStar, makeSnowGlow } from './fx.js';
 
 export const SCENES = [
-  { id: 'aurora', name: 'Bắc cực quang', swatch: ['#071630', '#53f5bc'] },
   { id: 'snowfield', name: 'Đồng tuyết', swatch: ['#071630', '#7cf5dc'] },
   { id: 'cabin', name: 'Nhà gỗ trong rừng', swatch: ['#0b1d33', '#ffb35c'] },
   { id: 'town', name: 'Thị trấn đêm tuyết', swatch: ['#13244a', '#ff9a52'] },
   { id: 'fireplace', name: 'Phòng khách bên lò sưởi', swatch: ['#3a2418', '#ff7a2e'] },
+  { id: 'meteors', name: 'Mưa sao băng', swatch: ['#071630', '#ffe3a2'] },
+  { id: 'galaxy', name: 'Dải ngân hà', swatch: ['#071630', '#b998ff'] },
+  { id: 'spiral', name: 'Vòng xoáy ánh sáng', swatch: ['#071630', '#ffd276'] },
+  { id: 'fireworks', name: 'Pháo hoa kỹ thuật số', swatch: ['#071630', '#ff6688'] },
+  { id: 'lanterns', name: 'Đèn trời ước nguyện', swatch: ['#071630', '#ffab50'] },
+  { id: 'ice', name: 'Vương quốc băng tuyết', swatch: ['#071630', '#b7eaff'] },
 ];
 
 const QN = { high: 1, medium: 0.65, low: 0.4 };
@@ -243,14 +248,39 @@ function outdoorBase(ctx, cfg) {
 }
 
 // Ghi chú kỹ thuật
+function specialScene(ctx, mode) {
+  const env = builders.snowfield(ctx);
+  const group = new THREE.Group(); env.group.add(group);
+  const rand = rng(63); const n = Math.round( (mode === 'galaxy' ? 1000 : 240) * (QN[ctx.quality] || .65));
+  const pos = new Float32Array(n*3), colors = new Float32Array(n*3);
+  const palette = mode === 'ice' ? ['#b7eaff','#ffffff','#80baff'] : mode === 'galaxy' ? ['#b7a1ff','#73caff','#ffffff'] : mode === 'fireworks' ? ['#ff6688','#ffdb70','#77eaff','#b998ff'] : ['#ffd276','#fff3c4','#ffab50'];
+  const seeds = Array.from({length:n},()=>[rand(),rand(),rand()]);
+  for(let i=0;i<n;i++){const c=new THREE.Color(palette[i%palette.length]);colors.set([c.r,c.g,c.b],i*3);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  const mat=new THREE.PointsMaterial({size:mode==='lanterns'?.65:mode==='ice'?.24:.17,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  const points=new THREE.Points(geo,mat);points.frustumCulled=false;group.add(points);
+  let trails;
+  if(mode==='meteors'){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*6),3));trails=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#ffe3a2',transparent:true,opacity:.55,depthWrite:false,fog:false}));trails.frustumCulled=false;group.add(trails);}
+  const old=env.update;
+  env.update=t=>{old(t);for(let i=0;i<n;i++){const [a,b,c]=seeds[i];let x,y,z;const angle=a*Math.PI*2;
+    if(mode==='meteors'){const f=(b+t*(.12+c*.1))%1;x=(a-.5)*34+f*14;y=19-f*15+c*5;z=-5-c*22;}
+    else if(mode==='galaxy'){const r=8+b*24,ang=angle+t*.07+r*.16;x=Math.cos(ang)*r;y=12+(c-.5)*7+Math.sin(ang)*r*.22;z=Math.sin(ang)*r-15;}
+    else if(mode==='spiral'){const h=(b+t*.13)%1,ang=h*15+t*.8+(i%3)*2.094;x=Math.cos(ang)*(5.8-3*h);z=Math.sin(ang)*(5.8-3*h);y=1+h*11;}
+    else if(mode==='fireworks'){const k=i%6,f=(t*.38+k*.17)%1,r=f*5,phi=Math.acos(2*b-1);x=(k%3-1)*10+r*Math.sin(phi)*Math.cos(angle);y=9+Math.floor(k/3)*6+r*Math.cos(phi)-f*f*2;z=-10+r*Math.sin(phi)*Math.sin(angle);}
+    else if(mode==='lanterns'){x=(a-.5)*26+Math.sin(t*.4+c*6);y=1+((b+t*.035)%1)*19;z=-3-c*20;}
+    else {x=(a-.5)*24+Math.sin(t+c*6);y=15-((b+t*.06)%1)*15;z=(c-.5)*20;}
+    pos.set([x,y,z],i*3);if(trails){const p=trails.geometry.attributes.position.array;p.set([x,y,z,x-1.1,y+1.2,z],i*6);}
+  }geo.attributes.position.needsUpdate=true;if(trails)trails.geometry.attributes.position.needsUpdate=true;};env.update(0);return env;
+}
+
 const builders = {
-  aurora(ctx) {
-    const env = builders.snowfield(ctx);
-    const geometry = new THREE.PlaneGeometry(170, 25, 80, 12);
-    const material = new THREE.ShaderMaterial({transparent:true, depthWrite:false, side:THREE.DoubleSide, uniforms:{uTime:{value:0}}, vertexShader:`varying vec2 vUv; uniform float uTime; void main(){vUv=uv; vec3 p=position; p.z+=8.0*sin(p.x*.065+uTime*.25); p.y+=5.0*sin(p.x*.08+uTime*.3); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`, fragmentShader:`varying vec2 vUv; uniform float uTime; void main(){float a=sin(vUv.x*3.14159)*sin(vUv.y*3.14159); float wave=.55+.45*sin(vUv.x*35.0+uTime*.5); gl_FragColor=vec4(mix(vec3(.15,.9,.55),vec3(.45,.35,.95),vUv.y),a*wave*.48);}`});
-    const ribbon = new THREE.Mesh(geometry,material); ribbon.position.set(0,65,-105); env.group.add(ribbon);
-    const update=env.update; env.update=t=>{update(t);material.uniforms.uTime.value=t;}; return env;
-  },
+  meteors(ctx) { return specialScene(ctx, 'meteors'); },
+  galaxy(ctx) { return specialScene(ctx, 'galaxy'); },
+  spiral(ctx) { return specialScene(ctx, 'spiral'); },
+  fireworks(ctx) { return specialScene(ctx, 'fireworks'); },
+  lanterns(ctx) { return specialScene(ctx, 'lanterns'); },
+  ice(ctx) { return specialScene(ctx, 'ice'); },
+  aurora(ctx) { return specialScene(ctx, 'meteors'); },
   snowfield(ctx) {
     const { group, updaters } = outdoorBase(ctx, {
       sky: { top: '#01030a', mid: '#07163a', horizon: '#1d3862', glow: '#6f9cd8', glowStrength: 0.28, band: '#7096d8', bandStrength: 0.65 },
