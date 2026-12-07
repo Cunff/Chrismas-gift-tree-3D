@@ -257,6 +257,29 @@ body.blind .blindsec{display:block}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
 <link rel="stylesheet" href="./v6/style.css?v=6.2">
+  <!-- V6.3.3 - Tối ưu thanh công cụ -->
+<style>
+#btnEdit,
+#btnVer,
+#btnBlind {
+    display: none !important;
+}
+
+#btnSpecialEffects {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+}
+
+#btnSpecialEffects .ic {
+    color: #f2cf72;
+}
+</style>
 </head>
 <body data-v="girl">
 <div class="dragbar"></div>
