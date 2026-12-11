@@ -10,7 +10,8 @@ import { SCENES, buildScene } from './scenes.js?v=6.3';
 import { makeSnow } from './fx.js';
 import { PRESETS, presetById, makeCardTexture, makeMysteryTexture, iconDataUri, THEMES } from './gifts.js';
 import { GestureController } from './gesture.js';
-import { Sound } from './audio.js?v=6.3.9.2';
+import { Sound } from './audio.js?v=7.0.1';
+import { universe } from './universe.js?v=7.0.1';
 import { clamp, lerp, approach, easeInOut, glowSprite, glowTexture, disposeTree, escapeHTML } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -432,6 +433,7 @@ function frame() {
   burst.update(dt);
   if (env) env.update(time);
   snow.userData.update(time); bokeh.userData.update(time);
+  universe7.tick(time);
   composer.render();
 
   if (!introOpen && !fpsChecked) {
@@ -504,6 +506,9 @@ addEventListener('keydown', (e) => {
 
 // Ghi chú kỹ thuật
 const audio = new Sound();
+const universe7 = universe(scene, treeLight, audio, renderer, composer);
+audio.onEnded = () => { state.music=false; saveState(); $('btnMusic').classList.remove('on'); $('btnMusic').setAttribute('aria-pressed','false'); document.dispatchEvent(new Event('gt-music-change')); };
+audio.onError = message => toast(message);
 const G_NAMES = { open: 'Mở bàn tay', fist: 'Nắm tay', pinch: 'Chụm ngón tay', none: 'Hãy giơ tay' };
 // Ghi chú kỹ thuật
 const gesture = new GestureController({
@@ -666,6 +671,7 @@ function toggleMusic(force) {
   audio.setMusic(state.music);
   $('btnMusic').classList.toggle('on', state.music);
   $('btnMusic').setAttribute('aria-pressed', state.music);
+  document.dispatchEvent(new Event('gt-music-change'));
 }
 
 // Ghi chú kỹ thuật
@@ -728,9 +734,7 @@ function bindUI() {
   $('btnMix').onclick = () => { closeCard(); setMix(mixTarget ? 0 : 1); };
   $('btnHand').onclick = () => toggleGesture();
   $('gpill').onclick = () => toggleGesture();
- $('btnMusic').onclick = () => {
-    document.dispatchEvent(new Event('gt-music-open'));
-};
+  $('btnMusic').onclick = () => document.dispatchEvent(new Event('gt-music-open'));
   $('btnFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('Thiết bị không hỗ trợ toàn màn hình')); } catch (_) { toast('Thiết bị không hỗ trợ toàn màn hình'); } };
   $('btnSettings').onclick = () => toggleDrawer();
   $('btnEdit').onclick = () => toggleDrawer(true, true);
@@ -878,13 +882,10 @@ bindUI();
 rebuildCards();
 requestAnimationFrame(frame);
 window.__GT_READY__ = true;
-window.__app = { 
-  musicPlayer: audio,
-    toggleMusic,
-  capture: () => {
-    composer.render();
-    return renderer.domElement.toDataURL('image/png');
-},
+window.__app = {
+  capture: () => { composer.render(); return renderer.domElement.toDataURL('image/png'); },
+  musicPlayer: audio, toggleMusic, universe: universe7,
+  saveDraft: () => { saveState(); },
   setMix, openCard: (i) => openCard(cards[i]), closeCard: () => closeCard(true), switchScene, setVersion, setQuality, toggleDrawer, togglePop, setBlind, setCamView,
   draw: () => drawNext(), get cards() { return cards; }, get phase() { return draw && draw.phase; }, get state() { return state; },
 };
