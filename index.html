@@ -309,6 +309,11 @@ body.blind .blindsec{display:block}
     box-shadow: 0 0 15px rgba(242, 207, 114, 0.4);
 }
 </style>
+<style>
+.rail{max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;}
+.rail .rb{flex-shrink:0;}
+@media(max-width:760px){.rail{max-height:calc(100dvh - 150px);}}
+</style>
 </head>
 <body data-v="girl">
 <div class="dragbar"></div>
@@ -420,7 +425,7 @@ body.blind .blindsec{display:block}
 <div class="cursor" id="cursor"></div>
 <div class="toast glass" id="toast" role="status"></div>
 <div class="wm" aria-hidden="true">Được remade lại bởi <b>@Trần Đình Quốc Hùng</b></div>
-<script type="module" src="./js-vi3/main.js?v=7.0"></script>
+<script type="module" src="./js-vi3/main.js?v=7.0.1"></script>
   <a href="https://github.com/Cunff/Chrismas-gift-tree-3D/wiki"
    target="_blank"
    rel="noopener noreferrer"
@@ -451,6 +456,6 @@ body.blind .blindsec{display:block}
     color: #ffd782;
 }
 </style>
-<script type="module" src="./v6/ui.js?v=7.0"></script>
+<script type="module" src="./v6/ui.js?v=7.0.1"></script>
 </body>
 </html>
