@@ -24,7 +24,7 @@ button(m,'📖 Hướng dẫn',()=>{const c=show('Hướng dẫn sử dụng');t
 button(tools,'✨ Tiện ích V7',()=>{try{app();menu();}catch(e){show('Thông báo').textContent=e.message;}});
 
 // V6.3.7: independent effects menu
-import {effects,worlds} from '../js-vi3/universe.js?v=7.0';
+import {effects,worlds} from '../js-vi3/universe.js?v=7.0.1';
 function openSpecialEffects(){try{const u=app().universe,c=show('✨ Hiệu ứng đặc biệt Pro');for(const [id,name] of effects){const b=button(c,(u.active.has(id)?'✓ ':'')+name,()=>{u.toggle(id);b.textContent=(u.active.has(id)?'✓ ':'')+name;});}button(c,'Tắt tất cả',()=>{for(const id of [...u.active.keys()])u.toggle(id);openSpecialEffects();});for(const [key,label,min,max,step] of [['speed','Tốc độ',.2,3,.1],['density','Mật độ',.1,1,.1],['brightness','Độ sáng',.1,1,.1]]){const l=document.createElement('label'),r=document.createElement('input');l.textContent=label+' ';r.type='range';r.min=min;r.max=max;r.step=step;r.value=u.cfg[key];r.oninput=()=>u.cfg[key]=Number(r.value);l.append(r);c.append(document.createElement('br'),l);}const color=document.createElement('input');color.type='color';color.value=u.cfg.color;color.oninput=()=>u.cfg.color=color.value;c.append(color);button(c,'Bật/tắt ánh sáng theo nhịp',()=>{u.cfg.sync=!u.cfg.sync;if(!u.cfg.sync)u.resetLight();});}catch(e){show('Thông báo').textContent=e.message;}}
 $('btnSpecialEffects').onclick=openSpecialEffects;
 function worldPanel(){const c=show('Thế giới Giáng sinh');text(c,'Trang trí 3D bổ sung quanh khung cảnh hiện tại.');for(const [id,name] of worlds)button(c,name,()=>{app().universe.setWorld(id);dialog.close();});button(c,'Khôi phục',()=>app().universe.setWorld(''));}
