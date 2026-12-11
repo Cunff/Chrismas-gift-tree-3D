@@ -309,6 +309,25 @@ body.blind .blindsec{display:block}
     box-shadow: 0 0 15px rgba(242, 207, 114, 0.4);
 }
 </style>
+  <style>
+/* V7.0.1 - Khôi phục thanh công cụ */
+.rail {
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+}
+
+.rail .rb {
+    flex-shrink: 0;
+}
+
+#btnSettings {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+</style>
 </head>
 <body data-v="girl">
 <div class="dragbar"></div>
